@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>자연 표현 미션 카드</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 동적 인쇄 방향 설정을 위한 스타일 태그 -->
+    <style id="page-style">
+        @media print {
+            @page { size: A4 portrait; margin: 0; }
+        }
+    </style>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-color: #f3f4f6;
+        }
+        
+        .print-page { margin-bottom: 3rem; }
+
+        /* 요소 트랜지션 (부드러운 크기 변화) */
+        .card-inner, .card-main-info, .card-title, .step-text, .card-steps, .badge {
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* =========================================
+           옵션별 동적 레이아웃 & 텍스트 크기 변환
+           ========================================= */
+        
+        /* [옵션 3] 힌트 숨김 모드 공통 (중앙 정렬) */
+        body.hints-hide .hint-section { display: none !important; }
+        body.hints-hide .card-main-info { flex-grow: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+        body.hints-hide .label-wrapper { text-align: center; width: 100%; }
+
+        /* --- [조합] 6칸 모드 x 힌트 숨김 --- */
+        body.cards-6.hints-hide .card-title { font-size: 2rem !important; line-height: 2.5rem !important; margin: 1.5rem 0; }
+        body.cards-6.hints-hide .step-text { font-size: 1.25rem !important; line-height: 1.75rem !important; }
+        body.cards-6.hints-hide .card-steps { padding: 1.5rem !important; }
+
+        /* --- [옵션 2] 1장씩 크게 인쇄 모드 기본 --- */
+        body.cards-1 .print-page { display: block !important; margin-bottom: 0 !important; }
+        body.cards-1 .print-page-title { display: none !important; }
+        body.cards-1 .card { max-width: 900px; margin: 0 auto 3rem auto; min-height: 500px; border-top-width: 20px !important; }
+        body.cards-1 .card-inner { padding: 3rem !important; }
+        body.cards-1 .badge { font-size: 1.25rem !important; padding: 0.5rem 1.5rem !important; margin-bottom: 1.5rem !important; }
+        body.cards-1 .card-title { font-size: 3rem !important; margin-bottom: 2rem !important; }
+        body.cards-1 .card-steps { padding: 2rem !important; margin-bottom: 2.5rem !important; }
+        body.cards-1 .step-text { font-size: 1.875rem !important; }
+        body.cards-1 .hint-label { font-size: 1.5rem !important; margin-bottom: 1rem !important; }
+        body.cards-1 .hint-desc { font-size: 1.5rem !important; line-height: 1.8 !important; }
+
+        /* --- [조합] 1장씩 모드 x 힌트 숨김 결합 (글자 초대형) --- */
+        body.cards-1.hints-hide .card-title { font-size: 4rem !important; margin-bottom: 3rem !important; }
+        body.cards-1.hints-hide .step-text { font-size: 2.5rem !important; }
+        body.cards-1.hints-hide .card-steps { padding: 3rem !important; }
+
+
+        /* =========================================
+           인쇄(Print) 전용 최적화 설정
+           ========================================= */
+        @media print {
+            body { background-color: white; margin: 0; padding: 0; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .no-print { display: none !important; }
+
+            /* --- 6장씩 인쇄 설정 --- */
+            body.cards-6 .print-page { display: grid !important; gap: 15px !important; padding: 15mm !important; page-break-after: always !important; margin: 0 !important; box-sizing: border-box !important; }
+            body.cards-6.layout-portrait .print-page { grid-template-columns: repeat(2, 1fr) !important; grid-template-rows: repeat(3, 1fr) !important; width: 210mm !important; height: 296mm !important; }
+            body.cards-6.layout-landscape .print-page { grid-template-columns: repeat(3, 1fr) !important; grid-template-rows: repeat(2, 1fr) !important; width: 296mm !important; height: 210mm !important; }
+            body.cards-6 .card { border: 2px solid #cbd5e1 !important; box-shadow: none !important; height: 100% !important; page-break-inside: avoid !important; transform: none !important; }
+
+            /* --- 1장씩 크게 인쇄 설정 --- */
+            body.cards-1 .print-page { padding: 0 !important; height: auto !important; page-break-after: auto !important; }
+            body.cards-1 .card { width: 100% !important; max-width: none !important; margin: 0 !important; page-break-after: always !important; border-top-width: 40px !important; border-left: none !important; border-right: none !important; border-bottom: none !important; border-radius: 0 !important; box-shadow: none !important; }
+            
+            /* 가로/세로 용지 높이 매칭 */
+            body.cards-1.layout-portrait .card { height: 295mm !important; }
+            body.cards-1.layout-landscape .card { height: 205mm !important; } /* 가로 모드 짤림 방지 */
+
+            /* 1장 인쇄 텍스트 확대 기본 */
+            body.cards-1 .card-inner { padding: 30mm 20mm !important; }
+            body.cards-1 .badge { font-size: 1.5rem !important; padding: 0.75rem 2rem !important; margin-bottom: 2rem !important; }
+            body.cards-1 .card-title { font-size: 4rem !important; margin-bottom: 3rem !important; }
+            body.cards-1 .step-text { font-size: 2.5rem !important; }
+            body.cards-1 .hint-label { font-size: 2rem !important; margin-bottom: 1.5rem !important; }
+            body.cards-1 .hint-desc { font-size: 2rem !important; line-height: 1.8 !important; }
+            
+            /* 1장 인쇄 + 힌트 숨김 인쇄 전용 텍스트 (가로/세로 각각 다르게) */
+            body.cards-1.layout-portrait.hints-hide .card-title { font-size: 6.5rem !important; margin-bottom: 4rem !important; line-height: 1.3 !important; }
+            body.cards-1.layout-portrait.hints-hide .step-text { font-size: 3.5rem !important; }
+            body.cards-1.layout-portrait.hints-hide .card-steps { padding: 4rem !important; }
+            
+            body.cards-1.layout-landscape.hints-hide .card-title { font-size: 5.5rem !important; margin-bottom: 3rem !important; line-height: 1.3 !important; }
+            body.cards-1.layout-landscape.hints-hide .step-text { font-size: 3rem !important; }
+            body.cards-1.layout-landscape.hints-hide .card-steps { padding: 3rem !important; }
+        }
+
+        .card { transition: transform 0.2s; }
+        .card:hover { transform: translateY(-5px); }
+    </style>
+</head>
+<body class="p-4 md:p-8 layout-portrait cards-6 hints-show">
+
+    <!-- 상단 헤더 및 독립적 3가지 옵션 컨트롤 (인쇄 시 숨김) -->
+    <div class="max-w-6xl mx-auto no-print bg-white p-6 rounded-2xl shadow-sm mb-8">
+        <div class="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-6">
+            <div>
+                <h1 class="text-3xl font-black text-gray-800">🌱 창작체조 미션 카드 세트 (총 30장)</h1>
+                <p class="text-gray-600 mt-2 font-medium">세 가지 옵션을 자유롭게 조합하여 원하는 형태의 카드로 출력해 보세요!</p>
+            </div>
+            
+            <!-- 옵션 선택 및 인쇄 버튼 영역 -->
+            <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3 w-full xl:w-auto flex-wrap justify-end">
+                
+                <!-- 옵션 1: 방향 -->
+                <select id="orientation-select" onchange="updateSettings()" class="border-2 border-gray-200 rounded-lg px-3 py-3 bg-white text-gray-700 font-bold focus:outline-none focus:border-blue-500 cursor-pointer shadow-sm">
+                    <option value="portrait">📄 세로 방향</option>
+                    <option value="landscape">📃 가로 방향</option>
+                </select>
+
+                <!-- 옵션 2: 크기(칸수) -->
+                <select id="per-page-select" onchange="updateSettings()" class="border-2 border-gray-200 rounded-lg px-3 py-3 bg-white text-gray-700 font-bold focus:outline-none focus:border-blue-500 cursor-pointer shadow-sm">
+                    <option value="6per">🗂️ 1장에 6칸</option>
+                    <option value="1per">🔲 1장에 1칸 크게</option>
+                </select>
+                
+                <!-- 옵션 3: 힌트 -->
+                <select id="hint-select" onchange="updateSettings()" class="border-2 border-gray-200 rounded-lg px-3 py-3 bg-white text-gray-700 font-bold focus:outline-none focus:border-blue-500 cursor-pointer shadow-sm">
+                    <option value="show">💡 힌트 포함</option>
+                    <option value="hide">❌ 힌트 숨기기</option>
+                </select>
+
+                <button onclick="window.print()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg flex items-center justify-center gap-2 transition-colors whitespace-nowrap ml-0 md:ml-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    인쇄하기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1페이지: 식물과 생명 편 (6장) -->
+    <div class="max-w-6xl mx-auto">
+        <h2 class="print-page-title text-2xl font-bold text-green-700 mb-4 no-print">🌿 카테고리 1: 식물과 생명의 성장</h2>
+        <div class="print-page grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-green-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-bold mb-2">식물과 생명 (1)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">씨앗의 마법</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">씨앗 ➔ 새싹 ➔ 떡잎</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">다 같이 둥글게 웅크려 아주 작은 씨앗이 되었다가, 고개만 쏙 내밀어 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-green-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-bold mb-2">식물과 생명 (2)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">어린 나무의 춤</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">떡잎 ➔ 줄기 ➔ 어린 가지</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">무릎을 꿇고 팔을 길게 뻗으며, 부드러운 바람에 흔들리는 어린 가지를 표현해 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-green-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-bold mb-2">식물과 생명 (3)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">꽃의 만발</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">꽃봉오리 ➔ 만개한 꽃 ➔ 향기</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">손을 꽉 모았다가 활짝 펴고, 주위로 가볍게 흩어지며 퍼져나가는 향기를 표현해 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-green-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-bold mb-2">식물과 생명 (4)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">나비의 탄생</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">알 ➔ 애벌레 ➔ 번데기 ➔ 나비</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">바닥을 꿈틀꿈틀 기다가 멈추고, 마지막엔 둘씩 짝지어 커다란 나비 날개를 만들어 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-green-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-bold mb-2">식물과 생명 (5)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">숲속 음악대</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">개구리 점프 ➔ 토끼 깡충 ➔ 새</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">팀원들이 각자 다른 숲속 동물로 변신해, 일정한 리듬과 박자에 맞춰 함께 춤춰 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-green-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-bold mb-2">식물과 생명 (6)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">거대한 고목나무</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">여러 나무 ➔ 엉킨 뿌리 ➔ 거대 나무</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">팀원 모두가 한가운데로 모여 손과 발을 엮고 합체해서, 쓰러지지 않는 큰 나무를 만드세요.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2페이지: 물의 여행 편 (6장) -->
+    <div class="max-w-6xl mx-auto mt-4">
+        <h2 class="print-page-title text-2xl font-bold text-blue-700 mb-4 no-print">💧 카테고리 2: 순환하는 물의 여행</h2>
+        <div class="print-page grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-blue-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-bold mb-2">물의 여행 (1)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">하늘의 빗방울</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">구름 ➔ 빗방울 ➔ 작은 웅덩이</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">서로 흩어져 있다가 가볍게 점프하며 바닥으로 떨어지고, 동그란 웅덩이 모양으로 모이세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-blue-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-bold mb-2">물의 여행 (2)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">졸졸 시냇물</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">웅덩이 넘침 ➔ 계곡물 ➔ 시냇물</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">일렬로 서서 앞사람 어깨를 잡고, 장애물을 피하듯 지그재그 모양으로 부드럽게 걸어보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-blue-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-bold mb-2">물의 여행 (3)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">거센 강물</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">시냇물 합쳐짐 ➔ 넓고 빠른 강물</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">2~3줄로 모여 대형을 넓히고, 양팔을 크게 휘저으며 한 방향으로 빠르게 전진해 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-blue-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-bold mb-2">물의 여행 (4)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">폭포의 다이빙</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">강물 ➔ 낭떠러지 ➔ 떨어지는 폭포수</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">제자리에서 다 같이 높이 뛰어올랐다가, 아래로 쏟아지듯 바닥으로 와르르 주저앉아 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-blue-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-bold mb-2">물의 여행 (5)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">출렁이는 바다</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">폭포수 ➔ 넓은 바다 ➔ 거대한 파도</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">옆으로 길게 늘어서서 어깨동무를 하고, 차례대로 앉았다 일어나며 멋진 파도타기를 하세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-blue-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full font-bold mb-2">물의 여행 (6)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">다시 하늘로</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">바다 ➔ 따뜻한 햇살 ➔ 수증기 구름</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">바닥에 엎드려 있다가 스르르 가볍게 일어나며, 다 같이 양팔을 벌려 구름을 완성하세요.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3페이지: 날씨와 하늘 편 (6장) -->
+    <div class="max-w-6xl mx-auto mt-4">
+        <h2 class="print-page-title text-2xl font-bold text-indigo-700 mb-4 no-print">☁️ 카테고리 3: 변화무쌍한 하늘과 날씨</h2>
+        <div class="print-page grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-indigo-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full font-bold mb-2">날씨와 하늘 (1)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">산들바람</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">맑은 하늘 ➔ 기분 좋은 약한 바람</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">각자 흩어져 서서, 기분 좋은 표정으로 팔과 몸을 아주 부드럽고 가볍게 흔들거려 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-indigo-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full font-bold mb-2">날씨와 하늘 (2)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">소용돌이 태풍</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">산들바람 ➔ 강풍 ➔ 거대한 회오리</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">서로의 손을 단단하게 잡고 원을 만든 뒤, 한 방향으로 빠르고 강하게 팽이처럼 돌아보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-indigo-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full font-bold mb-2">날씨와 하늘 (3)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">먹구름의 습격</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">흰 구름 ➔ 뭉침 ➔ 무거운 먹구름</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">멀리 떨어져 있다가 무겁게 발을 구르며 한가운데로 다닥다닥 뭉쳐서 커다란 덩어리를 만드세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-indigo-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full font-bold mb-2">날씨와 하늘 (4)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">번쩍 우르르 쾅쾅!</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">어두운 하늘 ➔ 번개 번쩍 ➔ 천둥 쾅</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">멈춰 있다가 '번쩍' 할 때 팔다리를 사방으로 쫙 펴고, '쾅쾅' 할 때 바닥을 강하게 구르세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-indigo-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full font-bold mb-2">날씨와 하늘 (5)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">일곱 빛깔 무지개</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">비 갠 후 ➔ 반원 모양 ➔ 예쁜 무지개</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">비가 그치고 평화로워진 표정으로, 손을 위로 뻗어 아치(부채꼴) 모양의 대형을 만드세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-indigo-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded-full font-bold mb-2">날씨와 하늘 (6)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">반짝이는 밤하늘</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">노을 ➔ 캄캄한 밤 ➔ 별자리 완성</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">모두 바닥에 누워 손과 발을 서로 맞대고, 우리 팀만의 독특한 별자리 모양을 만들어 보세요.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4페이지: 자연 현상 편 (6장) -->
+    <div class="max-w-6xl mx-auto mt-4">
+        <h2 class="print-page-title text-2xl font-bold text-orange-700 mb-4 no-print">🌋 카테고리 4: 역동적인 자연 현상</h2>
+        <div class="print-page grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-orange-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full font-bold mb-2">자연 현상 (1)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">잠든 화산</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">평온한 산 ➔ 미세한 진동 시작</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">산 모양처럼 둥글게 모여 앉은 뒤, 아무 소리 없이 몸을 아주 작게 부들부들 떨어보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-orange-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full font-bold mb-2">자연 현상 (2)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">부글부글 마그마</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">진동 커짐 ➔ 끓어오름 ➔ 연기 피어남</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">앉은 상태에서 어깨를 들썩이며, 마치 물이 끓어오르듯 조금씩 위로 솟아오를 준비를 하세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-orange-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full font-bold mb-2">자연 현상 (3)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">화산 대폭발</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">마그마 상승 ➔ 펑! ➔ 위로 솟구침</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">팀장의 신호에 맞춰 "펑!" 소리와 함께 모두 사방으로 가장 높이 힘차게 뛰어오르세요!</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-orange-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full font-bold mb-2">자연 현상 (4)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">흐르는 용암</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">폭발 잔해 ➔ 바닥으로 흐름 ➔ 굳어짐</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">뛰어오른 뒤 바닥에 납작 엎드려 천천히 바깥으로 기어가다가, 얼음땡 하듯 딱 멈춰 굳어보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-orange-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full font-bold mb-2">자연 현상 (5)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">지진과 땅 갈라짐</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">단단한 땅 ➔ 강한 흔들림 ➔ 쩍 갈라짐</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">서로 팔짱을 꽉 끼고 거칠게 흔들리다가, 양옆으로 종이가 찢어지듯 확 흩어져 멀어지세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-orange-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-orange-100 text-orange-800 text-xs px-2 py-1 rounded-full font-bold mb-2">자연 현상 (6)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">오로라의 춤</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">어두운 극지방 ➔ 빛의 등장 ➔ 커튼 웨이브</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">모두 옆으로 손을 잡고 긴 띠를 만든 다음, 부드러운 웨이브를 타며 천천히 공간을 이동하세요.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5페이지: 계절의 변화 편 (6장) -->
+    <div class="max-w-6xl mx-auto mt-4">
+        <h2 class="print-page-title text-2xl font-bold text-rose-700 mb-4 no-print">🌸 카테고리 5: 돌아오는 계절의 변화</h2>
+        <div class="print-page grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-rose-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-rose-100 text-rose-800 text-xs px-2 py-1 rounded-full font-bold mb-2">계절의 변화 (1)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">봄의 기지개</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">추운 겨울 ➔ 눈 녹음 ➔ 아지랑이 피어남</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">얼음처럼 굳어있던 몸을 천천히 풀며, 바닥에서 아지랑이가 스멀스멀 올라가듯 움직여 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-rose-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-rose-100 text-rose-800 text-xs px-2 py-1 rounded-full font-bold mb-2">계절의 변화 (2)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">여름의 소나기</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">더위 ➔ 갑작스런 비 ➔ 큰 우산 만들기</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">흩어져 뛰놀다가 비를 피하듯 한 명을 중심으로 옹기종기 모여 거대한 인간 우산을 만드세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-rose-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-rose-100 text-rose-800 text-xs px-2 py-1 rounded-full font-bold mb-2">계절의 변화 (3)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">가을바람과 갈대</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">선선한 바람 ➔ 갈대밭 흔들림 ➔ 가을</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">일렬로 서서 옆 친구와 똑같은 속도, 똑같은 각도로 몸을 굽히며 갈대밭의 파도를 만드세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-rose-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-rose-100 text-rose-800 text-xs px-2 py-1 rounded-full font-bold mb-2">계절의 변화 (4)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">떨어지는 낙엽</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">나뭇가지 ➔ 바람에 툭 떨어짐 ➔ 뒹굶</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">까치발로 꼿꼿이 서 있다가 천천히 바닥으로 힘없이 엎드리고, 낙엽처럼 바닥을 뒹굴어 보세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-rose-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-rose-100 text-rose-800 text-xs px-2 py-1 rounded-full font-bold mb-2">계절의 변화 (5)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">겨울의 눈보라</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">찬바람 ➔ 거센 눈보라 ➔ 눈 쌓임</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">스스로 몸을 감싸 안고 뛰다가 제자리에서 빙글빙글 돌며 바닥에 차곡차곡 엎드려 쌓이세요.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card bg-white rounded-2xl shadow-md border-t-8 border-rose-500 overflow-hidden flex flex-col">
+                <div class="card-inner p-5 flex flex-col h-full justify-between">
+                    <div class="card-main-info flex flex-col">
+                        <div class="label-wrapper text-left">
+                            <span class="badge inline-block bg-rose-100 text-rose-800 text-xs px-2 py-1 rounded-full font-bold mb-2">계절의 변화 (6)</span>
+                        </div>
+                        <h2 class="card-title text-xl font-bold text-gray-800 mb-2">우리는 눈사람</h2>
+                        <div class="card-steps bg-gray-50 p-2 rounded-lg mb-3">
+                            <p class="step-text text-sm text-gray-800 font-bold">쌓인 눈 ➔ 뭉쳐서 굴리기 ➔ 3단 눈사람</p>
+                        </div>
+                    </div>
+                    <div class="hint-section mt-auto">
+                        <p class="hint-label text-sm text-gray-600 font-bold mb-1">💡 창작 힌트</p>
+                        <p class="hint-desc text-sm text-gray-700 leading-relaxed">바닥을 굴러가며 팀원들과 서로 껴안아 덩치를 키우고, 마지막엔 일어서서 큰 눈사람을 만드세요.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3가지 옵션 개별 적용 자바스크립트 -->
+    <script>
+        function updateSettings() {
+            // 각 옵션의 값 가져오기
+            const orientation = document.getElementById('orientation-select').value;
+            const perPage = document.getElementById('per-page-select').value;
+            const hint = document.getElementById('hint-select').value;
+            
+            const pageStyle = document.getElementById('page-style');
+            const body = document.body;
+            
+            // 기존 상태 클래스 완전 초기화 (패딩 값만 유지)
+            body.className = 'p-4 md:p-8'; 
+            
+            // 1. 방향 설정 적용
+            if (orientation === 'landscape') {
+                pageStyle.innerHTML = '@media print { @page { size: A4 landscape; margin: 0; } }';
+                body.classList.add('layout-landscape');
+            } else { // portrait
+                pageStyle.innerHTML = '@media print { @page { size: A4 portrait; margin: 0; } }';
+                body.classList.add('layout-portrait');
+            }
+
+            // 2. 크기(칸수) 설정 적용
+            if (perPage === '1per') {
+                body.classList.add('cards-1');
+            } else { // 6per
+                body.classList.add('cards-6');
+            }
+
+            // 3. 힌트 유무 설정 적용
+            if (hint === 'hide') {
+                body.classList.add('hints-hide');
+            } else { // show
+                body.classList.add('hints-show');
+            }
+        }
+    </script>
+</body>
+</html>
